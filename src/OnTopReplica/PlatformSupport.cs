@@ -69,6 +69,15 @@ namespace OnTopReplica {
         }
 
         /// <summary>
+        /// Gets whether the platform keeps the notification icon in the tray.
+        /// </summary>
+        public virtual bool HasTrayIcon {
+            get {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Hides the main form in a way that it can be restored later by the user.
         /// </summary>
         /// <param name="form">Form to hide.</param>

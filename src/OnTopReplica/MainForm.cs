@@ -18,6 +18,9 @@ namespace OnTopReplica {
         //GUI elements
         ThumbnailPanel _thumbnailPanel;
 
+        //Keeps the source window live when minimized
+        readonly SourceWindowKeeper _sourceKeeper = new SourceWindowKeeper();
+
         //Managers
         readonly MessagePumpManager _msgPumpManager = new MessagePumpManager();
         WindowListMenuManager _windowListManager;
@@ -85,12 +88,42 @@ namespace OnTopReplica {
             _startupOptions.Apply(this);
         }
 
-        protected override void OnClosing(CancelEventArgs e) {
+        protected override void OnFormClosing(FormClosingEventArgs e) {
             Log.Write("Main form closing");
-            base.OnClosing(e);
+            base.OnFormClosing(e);
 
+            if (e.Cancel)
+                return;
+
+            //Closing the main window hides it to the tray; exiting is done explicitly
+            if (!_exitRequested && Program.Platform.HasTrayIcon && e.CloseReason == CloseReason.UserClosing) {
+                e.Cancel = true;
+                Log.Write("Main form hidden to tray");
+                _sourceKeeper.Unset();
+                Program.Platform.HideForm(this);
+                return;
+            }
+
+            _sourceKeeper.Dispose();
             _msgPumpManager.Dispose();
             Program.Platform.CloseForm(this);
+        }
+
+        /// <summary>
+        /// Restores the cloned source window if it has been cloaked to keep it live.
+        /// </summary>
+        public void UncloakSourceWindow() {
+            _sourceKeeper.Unset();
+        }
+
+        bool _exitRequested = false;
+
+        /// <summary>
+        /// Closes the application, terminating the tray notification icon too.
+        /// </summary>
+        public void ExitApplication() {
+            _exitRequested = true;
+            this.Close();
         }
 
         protected override void OnClosed(EventArgs e) {
@@ -306,6 +339,7 @@ namespace OnTopReplica {
                 Log.Write("Cloning window HWND {0} of class {1}", handle.Handle, handle.Class);
 
                 CurrentThumbnailWindowHandle = handle;
+                _sourceKeeper.SetHandle(handle.Handle);
                 _thumbnailPanel.SetThumbnailHandle(handle, region);
 
                 //Set aspect ratio (this will resize the form), do not refresh if in fullscreen
@@ -316,6 +350,7 @@ namespace OnTopReplica {
 
                 ThumbnailError(ex, false, Strings.ErrorUnableToCreateThumbnail);
                 _thumbnailPanel.UnsetThumbnail();
+                _sourceKeeper.Unset();
             }
         }
 
@@ -344,6 +379,7 @@ namespace OnTopReplica {
         public void UnsetThumbnail() {
             //Unset handle
             CurrentThumbnailWindowHandle = null;
+            _sourceKeeper.Unset();
             _thumbnailPanel.UnsetThumbnail();
 
             //Disable aspect ratio

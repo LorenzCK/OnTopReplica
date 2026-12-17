@@ -17,6 +17,12 @@ namespace OnTopReplica.Platforms {
 
         NotificationIcon _icon;
 
+        public override bool HasTrayIcon {
+            get {
+                return true;
+            }
+        }
+
         public override void PostHandleFormInit(MainForm form) {
             //Do not show in task bar, but display notify icon
             //NOTE: this effectively makes Windows ignore the Flip 3D policy set above (on Windows 7)
