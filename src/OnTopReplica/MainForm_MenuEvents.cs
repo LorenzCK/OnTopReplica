@@ -32,6 +32,7 @@ namespace OnTopReplica {
             if (CurrentThumbnailWindowHandle == null)
                 return;
 
+            UncloakSourceWindow();
             Program.Platform.HideForm(this);
             Native.WindowManagerMethods.SetForegroundWindow(CurrentThumbnailWindowHandle.Handle);
         }
@@ -168,7 +169,7 @@ namespace OnTopReplica {
         }
 
         private void Menu_Close_click(object sender, EventArgs e) {
-            this.Close();
+            this.ExitApplication();
         }
 
         private void Menu_Fullscreen_ExitFullscreen_click(object sender, EventArgs e) {

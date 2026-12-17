@@ -434,6 +434,12 @@
     <Compile Include="ThumbnailPanel.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="WgcCapture.cs" />
+    <Content Include="lib\wgc_core.dll">
+      <Link>wgc_core.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="SourceWindowKeeper.cs" />
     <Compile Include="Update\UpdateCheckCompletedEventArgs.cs" />
     <Compile Include="Update\UpdateInformation.cs" />
     <Compile Include="Update\UpdateManager.cs" />

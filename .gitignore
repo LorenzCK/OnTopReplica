@@ -7,3 +7,8 @@ src/Installer/output/*
 *.user
 *.suo
 src/packages/*
+
+# build/local artifacts
+packages/
+src/packages/
+orig/

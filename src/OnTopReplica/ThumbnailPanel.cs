@@ -4,6 +4,8 @@ using System.Text;
 using System.Windows.Forms;
 using WindowsFormsAero.Dwm;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Windows.Forms.VisualStyles;
 using OnTopReplica.Native;
 
@@ -14,6 +16,13 @@ namespace OnTopReplica {
         //DWM Thumbnail stuff
         Thumbnail _thumbnail = null;
 
+        //Windows Graphics Capture (WGC) backend: draws windows whose DWM thumbnail is black
+        WgcCapture _wgc;
+        Timer _wgcUiTimer;
+        Bitmap _wgcBitmap;
+        long _wgcRenderedSeq = -1;
+        IntPtr _sourceHwnd = IntPtr.Zero;
+
         //Labels
         WindowsFormsAero.ThemeLabel _labelGlass;
 
@@ -23,6 +32,7 @@ namespace OnTopReplica {
 
         private void InitFormComponents() {
             BackColor = Color.Black;
+            DoubleBuffered = true;
 
             //Themed Label
             _labelGlass = new WindowsFormsAero.ThemeLabel {
@@ -223,6 +233,7 @@ namespace OnTopReplica {
             _labelGlass.Visible = false;
 
             //Register new thumbnail, update regioning directly and refresh thumbnail
+            _sourceHwnd = handle.Handle;
             _thumbnail = DwmManager.Register(owner, handle.Handle);
             _currentRegion = region;
             _regionEnabled = (region != null);
@@ -235,11 +246,14 @@ namespace OnTopReplica {
         public void UnsetThumbnail() {
             Log.Write("Unsetting thumbnail");
 
+            StopWgc();
+
             if (_thumbnail != null && !_thumbnail.IsInvalid) {
                 _thumbnail.Close();
             }
 
             _thumbnail = null;
+            _sourceHwnd = IntPtr.Zero;
             _labelGlass.Visible = true;
         }
 
@@ -273,7 +287,14 @@ namespace OnTopReplica {
                     var target = new Rectangle(_padWidth, _padHeight, _thumbnailSize.Width, _thumbnailSize.Height);
                     Rectangle source = (_regionEnabled) ? _currentRegion.ComputeRegionRectangle(_thumbnail.GetSourceSize()) : new Rectangle(Point.Empty, _thumbnail.GetSourceSize());
 
-                    _thumbnail.Update(target, source, ThumbnailOpacity, true, true);
+                    if (_wgc != null) {
+                        //WGC draws the picture in OnPaint; keep the DWM thumbnail hidden
+                        _thumbnail.Update(target, source, ThumbnailOpacity, false, true);
+                        this.Invalidate();
+                    }
+                    else {
+                        _thumbnail.Update(target, source, ThumbnailOpacity, true, true);
+                    }
                 }
                 catch {
                     //Any error updating the thumbnail forces to unset (handle may not be valid anymore)
@@ -281,6 +302,108 @@ namespace OnTopReplica {
                     return;
                 }
             }
+        }
+
+        #endregion
+
+        #region Windows Graphics Capture backend
+
+        void StartWgc(IntPtr hwnd) {
+            StopWgc();
+            if (!WgcCapture.IsSupported)
+                return;
+
+            WgcCapture wgc;
+            try {
+                wgc = new WgcCapture(hwnd);
+            }
+            catch (Exception ex) {
+                Log.WriteException("Unable to start WGC capture", ex);
+                return;
+            }
+
+            if (!wgc.IsValid) {
+                wgc.Dispose();
+                return;
+            }
+
+            _wgc = wgc;
+            _wgcRenderedSeq = -1;
+            _wgcUiTimer = new Timer { Interval = 35 };
+            _wgcUiTimer.Tick += WgcUiTimer_Tick;
+            _wgcUiTimer.Start();
+            Log.Write("WGC capture active for HWND {0}", hwnd);
+        }
+
+        void StopWgc() {
+            if (_wgcUiTimer != null) {
+                _wgcUiTimer.Stop();
+                _wgcUiTimer.Dispose();
+                _wgcUiTimer = null;
+            }
+            if (_wgc != null) {
+                _wgc.Dispose();
+                _wgc = null;
+            }
+            if (_wgcBitmap != null) {
+                _wgcBitmap.Dispose();
+                _wgcBitmap = null;
+            }
+            _wgcRenderedSeq = -1;
+        }
+
+        void WgcUiTimer_Tick(object sender, EventArgs e) {
+            WgcCapture wgc = _wgc;
+            if (wgc == null)
+                return;
+
+            long seq = wgc.Seq;
+            int w = wgc.FrameWidth;
+            int h = wgc.FrameHeight;
+            if (seq == 0 || w <= 0 || h <= 0 || seq == _wgcRenderedSeq)
+                return;
+
+            try {
+                if (_wgcBitmap == null || _wgcBitmap.Width != w || _wgcBitmap.Height != h) {
+                    if (_wgcBitmap != null)
+                        _wgcBitmap.Dispose();
+                    _wgcBitmap = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+                }
+                wgc.CopyLatestTo(_wgcBitmap);
+                _wgcRenderedSeq = seq;
+                Invalidate();
+            }
+            catch {
+            }
+        }
+
+        void DrawWgcFrame(Graphics g) {
+            if (_wgcBitmap == null || _thumbnail == null || _thumbnail.IsInvalid)
+                return;
+            Size clientSize = _thumbnail.GetSourceSize();
+            if (clientSize.Width < 1 || clientSize.Height < 1)
+                return;
+            Rectangle frameClient = WgcCapture.GetClientAreaInFrame(_sourceHwnd, _wgcBitmap.Width, _wgcBitmap.Height);
+            if (frameClient.Width < 1 || frameClient.Height < 1)
+                return;
+
+            Rectangle src = _regionEnabled
+                ? _currentRegion.ComputeRegionRectangle(clientSize)
+                : new Rectangle(Point.Empty, clientSize);
+
+            float sx = frameClient.Width / (float)clientSize.Width;
+            float sy = frameClient.Height / (float)clientSize.Height;
+            float dx = frameClient.X + src.X * sx;
+            float dy = frameClient.Y + src.Y * sy;
+            float dw = src.Width * sx;
+            float dh = src.Height * sy;
+
+            var target = new Rectangle(_padWidth, _padHeight, _thumbnailSize.Width, _thumbnailSize.Height);
+            var oldInterp = g.InterpolationMode;
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(_wgcBitmap, target, dx, dy, dw, dh, GraphicsUnit.Pixel);
+            g.InterpolationMode = oldInterp;
         }
 
         #endregion
@@ -409,6 +532,10 @@ namespace OnTopReplica {
         readonly static Pen RedPen = new Pen(Color.FromArgb(255, Color.Red), 1.5f); //TODO: check width
 
         protected override void OnPaint(PaintEventArgs e) {
+            if (_wgc != null && _wgcBitmap != null && _thumbnailSize.Width > 0 && _thumbnailSize.Height > 0) {
+                DrawWgcFrame(e.Graphics);
+            }
+
             if (_drawingRegion) {
                 //Is currently drawing, show rectangle
                 int left = Math.Min(_regionStartPoint.X, _regionLastPoint.X);
