@@ -73,6 +73,12 @@ namespace OnTopReplica {
                 //Enter GUI loop
                 Application.Run(_mainForm);
 
+                try {
+                    _mainForm.UncloakSourceWindow();
+                }
+                catch {
+                }
+
                 //Re-enable chrome to store correct position (position is stored always WITH chrome: when restoring fails, the position stays ok)
                 Settings.Default.RestoreLastShowChrome = _mainForm.IsChromeVisible;
                 if (!_mainForm.IsChromeVisible)
@@ -133,6 +139,13 @@ namespace OnTopReplica {
 
         static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e) {
             Log.WriteException("Unhandled exception", e.ExceptionObject as Exception);
+
+            try {
+                if (_mainForm != null)
+                    _mainForm.UncloakSourceWindow();
+            }
+            catch {
+            }
 
             string path = AppPaths.GenerateCrashDumpPath();
 

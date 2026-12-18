@@ -127,6 +127,9 @@ namespace OnTopReplica.StartupOptions {
                 .Add("fs|fullscreen", "Starts up in fullscreen mode.", s => {
                     options.Fullscreen = true;
                 })
+                .Add("hidden|tray", "Starts hidden in the notification area (tray).", s => {
+                    options.StartHidden = true;
+                })
                 .Add("h|help|?", "Show command line help.", s => {
                     options.Status = CliStatus.Information;
                 });

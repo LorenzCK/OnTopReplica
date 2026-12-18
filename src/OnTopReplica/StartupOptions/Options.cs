@@ -61,6 +61,11 @@ namespace OnTopReplica.StartupOptions {
 
         public bool Fullscreen { get; set; }
 
+        /// <summary>
+        /// Starts the application hidden in the notification area (tray).
+        /// </summary>
+        public bool StartHidden { get; set; }
+
         #endregion
 
         #region Debug info
@@ -173,6 +178,12 @@ namespace OnTopReplica.StartupOptions {
             //Fullscreen
             if (Fullscreen) {
                 form.FullscreenManager.SwitchFullscreen();
+            }
+
+            //Start hidden in the notification area
+            if (StartHidden && Program.Platform.HasTrayIcon) {
+                Log.Write("Starting hidden in the notification area");
+                Program.Platform.HideForm(form);
             }
         }
 

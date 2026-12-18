@@ -76,7 +76,7 @@ namespace OnTopReplica {
         }
 
         private void TaskIconExit_click(object sender, EventArgs e) {
-            Form.Close();
+            Form.ExitApplication();
         }
 
         #endregion
