@@ -1,48 +1,66 @@
 # OnTopReplica
 
-**A real-time always-on-top “replica” of a window of your choice, for Windows Vista, 7, 8, or 10.**
+**A real-time always-on-top "replica" of a window of your choice, for Windows 10/11.**
 
-This simple utility application shows a blank always-on-top window by default.
-Users can pick any other window of the system to have an always up-to-date clone of the target window shown always-on-top.
-Very useful for monitoring background processes, wrangling with complex multi-window games or tools, watching Youtube videos while working, and so on.
+This simple utility shows a blank always-on-top window by default. Pick any other
+window on the system and an always up-to-date clone of it is shown always-on-top —
+using native DWM thumbnails, so it's cheap and pixel-accurate. Very useful for
+monitoring background processes, wrangling multi-window games/tools, or watching
+videos while working in other apps.
 
-**📢 Features:**
+## Features
 
-* Clone any of your windows and keep it *always-on-top* while working with other windows,
-* Select a subregion of the cloned window, which:
-  * Can be stored for future use,
-  * Can use relative coordinates from the target window’s borders.
-* Auto-resizing (fit the original window, half, quarter and fullscreen mode),
-* Position lock on any corner of your screen,
-* Adjustable opacity,
-* “Click forwarding”: allows to interact with the cloned window,
-* “Click-through”: makes the replica ignore any mouse interaction (turns **OnTopReplica** into an overlay if set together with partial opacity),
-* “Group switch”-mode automatically switches through a group of windows while you use them.
+- Clone any window and keep it *always-on-top* while working with other windows
+- Crop a sub-region of the clone (drag on the clone, numeric region editor, saved regions)
+- **Scenes** — save and recall complete setups (source window, position/size, opacity, click-through, crop, borderless, aspect lock)
+- Auto-resize to fit the source (original/half/double size, fullscreen modes: Standard / Fullscreen / All screens)
+- Position lock to any screen corner or center
+- Adjustable opacity
+- **Click forwarding** — interact with the cloned window (routed to the child window under the point)
+- **Click-through** — the replica ignores mouse input, becoming a pure overlay (dims on hover so you can find it)
+- **Group switch** mode — automatically clones the least-recently-used window from a group as you switch between them
+- Borderless mode with drag-to-move and corner-drag-to-resize
+- Configurable global hotkeys (defaults: `Ctrl+Alt+T` show/hide, `Ctrl+Alt+C` clone foreground, `Ctrl+Alt+H` click-through)
+- Tray icon with dynamic window list and scene menu; close button hides to tray
+- Command-line options for automation (window id/title/class, region, padding, size, position, opacity, click-through/forwarding, fullscreen)
 
 ## Requirements
 
-* Microsoft Windows Vista or greater (the application makes use of native DWM&nbsp;Thumbnails to create replicas),
-* Microsoft .NET Framework 4.7.
-* Desktop Composition (a.k.a. Windows *Aero*) enabled.
+- Windows 10 or 11 (uses native DWM thumbnails)
+- .NET 8 runtime — or use a self-contained publish (see below)
 
 ## Installation
 
-Get the [latest version](https://github.com/LorenzCK/OnTopReplica/releases) from the releases section as an MSI&nbsp;installer.
+Download the latest build from the [releases](../../releases) section, or build from source:
 
-## Contributions
+```powershell
+dotnet test OnTopReplica.Net8.slnx -c Release
+dotnet publish src/OnTopReplica.App/OnTopReplica.App.csproj -c Release -r win-x64 -o publish
+# self-contained (no .NET runtime needed):
+dotnet publish src/OnTopReplica.App/OnTopReplica.App.csproj -c Release -r win-x64 --self-contained true -o publish
+```
 
-…are very welcome. Fork away! 🍽️
+## Usage
 
-Submitting [issues](https://github.com/LorenzCK/OnTopReplica/issues) and other feedback is also appreciated.
+1. Run `OnTopReplica.exe`.
+2. Right-click the clone window (or tray icon) → **Select a window…** (or press `Ctrl+Alt+C` with the target window in the foreground).
+3. Drag on the clone to crop a region; use the context menu for opacity, position lock, scenes, click-through/forwarding, and fullscreen.
+4. Click the LibreWolf/Firefox note below if video freezes when the browser is covered.
 
-### Roadmap
+Settings and scenes live in `%LocalAppData%\OnTopReplica\settings.json`; diagnostics in `%LocalAppData%\OnTopReplica\ontopreplica.log`.
 
-1. ✅&nbsp;Update to the newest [WindowsFormsAero](https://github.com/LorenzCK/WindowsFormsAero) version.
-1. ✅&nbsp;Migrate to .NET 4.7.
-1. Improve/add **High DPI** support!
-1. “Stored scenarios” that, just like stored regions, automatically clone a window (based on title or window class criteria), select a region, and set other options. Ideally to be used as Taskbar shortlinks.
-1. Move to the Windows Store, via Centennial. 🤞
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `src/OnTopReplica.App` | WinForms UI (clone window, menus, dialogs, tray) |
+| `src/OnTopReplica.Core` | Testable core: DWM thumbnail manager, JSON settings/scenes, geometry, hotkey parsing, logging |
+| `tests/OnTopReplica.Tests` | xUnit unit tests |
+| `Docs/` | Architecture notes |
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## License
 
-**OnTopReplica** is licensed under the [MS-RL (Microsoft Reciprocal License)](https://github.com/LorenzCK/OnTopReplica/blob/master/LICENSE).
+**OnTopReplica** is licensed under the [MS-RL (Microsoft Reciprocal License)](LICENSE).

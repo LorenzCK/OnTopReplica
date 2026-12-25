@@ -1,0 +1,13 @@
+name: build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet test tests/OnTopReplica.Tests/OnTopReplica.Tests.csproj -c Release
+      - run: dotnet publish src/OnTopReplica.App/OnTopReplica.App.csproj -c Release -r win-x64 --self-contained false -o publish
+      - uses: actions/upload-artifact@v4
+        with: { name: ontopreplica-win-x64, path: publish }

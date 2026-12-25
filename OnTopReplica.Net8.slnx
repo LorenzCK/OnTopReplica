@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OnTopReplica.App/OnTopReplica.App.csproj" />
+    <Project Path="src/OnTopReplica.Core/OnTopReplica.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OnTopReplica.Tests/OnTopReplica.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -7,3 +7,7 @@ src/Installer/output/*
 *.user
 *.suo
 src/packages/*
+
+publish/
+.nuget/
+**/TestResults/*

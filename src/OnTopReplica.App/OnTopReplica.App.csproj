@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OnTopReplica</AssemblyName>
+    <RootNamespace>OnTopReplica.App</RootNamespace>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>4.0.0</Version>
+    <Description>Clone any window on top of others using DWM thumbnails.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OnTopReplica.Core\OnTopReplica.Core.csproj" />
+    <Content Include="icon.ico"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+</Project>
