@@ -61,6 +61,34 @@ Settings and scenes live in `%LocalAppData%\OnTopReplica\settings.json`; diagnos
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
+## What's new in 4.0 vs. the original (3.5.1)
+
+Based on the original README's feature list and roadmap:
+
+| Original 3.5.1 item | 4.0 status |
+|---|---|
+| Clone any window, always-on-top (DWM thumbnails) | ✅ Same mechanism, reimplemented directly on `dwmapi` (no WindowsFormsAero dependency) |
+| Subregion selection, stored for future use, relative coordinates | ✅ Drag-to-crop **plus** numeric region editor and saved regions |
+| Roadmap: "Stored scenarios" (clone by title/class + region + options) | ✅ Implemented as **Scenes** (full setup snapshots) |
+| Roadmap: "Improve/add High DPI support" | ✅ Physical-pixel monitor geometry for snapping/resizing; System-DPI manifest like the original |
+| Auto-resizing (fit original / half / quarter / fullscreen) | ✅ Original size, half, double, and fullscreen (Standard / Fullscreen / All screens) |
+| Position lock on any screen corner | ✅ Corners + center, flush to monitor edges |
+| Adjustable opacity | ✅ Menu presets, dims on hover in click-through mode |
+| Click forwarding | ✅ Routed to the actual child window under the point |
+| Click-through overlay | ✅ Same, with hover-dim to locate the clone |
+| Group-switch mode | ✅ Same, plus tray/group menus |
+| Requirements: Windows Vista+, .NET Framework 4.7, Aero | ⚠️ Changed: Windows 10/11 + .NET 8 runtime (or self-contained publish) |
+| Installation via MSI installer | ⚠️ Changed: `dotnet publish` (CI builds a `win-x64` artifact); no MSI yet |
+| Roadmap: newest WindowsFormsAero | ✅ Superseded — Aero dependency removed entirely |
+| Roadmap: move to Windows Store | ❌ Not pursued |
+
+**Also new in 4.0:** borderless drag-move/corner-resize editing, configurable
+global hotkeys, command-line automation (clone by window id/title/class,
+region/padding/size/position/opacity), crash-safe autosaved JSON settings
+with corrupt-file backup, capped diagnostic logging, unit tests, and
+GitHub Actions CI. The legacy `src/OnTopReplica` (.NET Framework) codebase
+is kept intact on this branch for reference/upstream sync.
+
 ## License
 
 **OnTopReplica** is licensed under the [MS-RL (Microsoft Reciprocal License)](LICENSE).
